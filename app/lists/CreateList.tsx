@@ -1,0 +1,34 @@
+"use client";
+import { useState, useTransition } from "react";
+import { createList } from "./actions";
+
+export function CreateList() {
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <form
+      className="mb-6"
+      onSubmit={(e) => {
+        e.preventDefault();
+        start(async () => {
+          const r = await createList(name);
+          if (r.error) setError(r.error);
+          else { setError(""); setName(""); }
+        });
+      }}
+    >
+      <div className="flex gap-2">
+        <input
+          className="input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="New list name, e.g. Groceries"
+          aria-label="New list name"
+        />
+        <button className="btn shrink-0" disabled={pending}>Add list</button>
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm" style={{ color: "var(--danger)" }}>{error}</p>}
+    </form>
+  );
+}

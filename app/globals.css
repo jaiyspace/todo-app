@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+:root {
+  --background: #f8fafc; --foreground: #0f172a; --card: #ffffff; --border: #e2e8f0;
+  --muted: #64748b; --accent: #4f46e5; --accent-fg: #ffffff; --danger: #dc2626;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b1020; --foreground: #e5e7eb; --card: #131a2e; --border: #26304d;
+    --muted: #94a3b8; --accent: #818cf8; --accent-fg: #0b1020; --danger: #f87171;
+  }
+}
+body { background: var(--background); color: var(--foreground); display: flex; flex-direction: column; min-height: 100vh; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem; }
+.input { width: 100%; min-height: 44px; background: var(--card); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 1rem; color: inherit; }
+.input:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { min-height: 44px; padding: 0.5rem 1rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; background: var(--accent); color: var(--accent-fg); border: 1px solid var(--accent); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-ghost { background: transparent; color: inherit; border-color: var(--border); }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
