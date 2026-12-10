@@ -1,5 +1,6 @@
-export type Item = { id: string; text: string; done: boolean; due_date: string | null };
-export type Filter = "all" | "open" | "done";
+export type Item = { id: string; text: string; done: boolean; due_date: string | null; created_at?: string };
+export type Filter = "all" | "open" | "done" | "overdue";
+export type Sort = "due" | "newest" | "manual";
 
 export function todayStr(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -14,10 +15,24 @@ export function sortDoneLast<T extends { done: boolean }>(items: T[]): T[] {
   return [...items.filter((i) => !i.done), ...items.filter((i) => i.done)];
 }
 
-export function filterItems<T extends { done: boolean }>(items: T[], f: Filter): T[] {
+export function filterItems<T extends { done: boolean; due_date?: string | null }>(items: T[], f: Filter, today = todayStr()): T[] {
   if (f === "open") return items.filter((i) => !i.done);
   if (f === "done") return items.filter((i) => i.done);
+  if (f === "overdue") return items.filter((i) => isOverdue({ done: i.done, due_date: i.due_date ?? null }, today));
   return items;
+}
+
+const byNewest = (a: { created_at?: string }, b: { created_at?: string }) => (b.created_at ?? "").localeCompare(a.created_at ?? "");
+
+export function sortItems<T extends Item>(items: T[], mode: Sort, today = todayStr()): T[] {
+  if (mode === "manual") return sortDoneLast(items);
+  const open = items.filter((i) => !i.done);
+  const done = items.filter((i) => i.done).sort(byNewest);
+  if (mode === "newest") return [...open.sort(byNewest), ...done];
+  const upcoming = open.filter((i) => i.due_date && i.due_date >= today).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
+  const undated = open.filter((i) => !i.due_date).sort(byNewest);
+  const overdue = open.filter((i) => i.due_date && i.due_date < today).sort((a, b) => b.due_date!.localeCompare(a.due_date!));
+  return [...upcoming, ...undated, ...overdue, ...done];
 }
 
 export function moveItem<T extends { id: string }>(all: T[], id: string, neighborId: string, dir: "up" | "down"): T[] {

@@ -12,14 +12,14 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
   if (!list) notFound();
   const first = await supabase
     .from("items")
-    .select("id,text,done,due_date")
+    .select("id,text,done,due_date,created_at")
     .eq("list_id", id)
     .order("position")
     .order("created_at");
   let items = first.data;
   if (first.error) {
     // database not migrated yet: fall back to the basic columns
-    const r = await supabase.from("items").select("id,text,done").eq("list_id", id).order("created_at");
+    const r = await supabase.from("items").select("id,text,done,created_at").eq("list_id", id).order("created_at");
     items = (r.data ?? []).map((i) => ({ ...i, due_date: null }));
   }
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterItems, isOverdue, moveItem, sortDoneLast, todayStr } from "./items";
+import { filterItems, isOverdue, moveItem, sortDoneLast, sortItems, todayStr, type Item } from "./items";
 
 const items = [
   { id: "a", done: true },
@@ -28,5 +28,26 @@ describe("items helpers", () => {
   });
   it("formats today as YYYY-MM-DD", () => {
     expect(todayStr(new Date(2026, 0, 5))).toBe("2026-01-05");
+  });
+  it("sorts by due date: upcoming, then undated (newest first), then overdue, then done", () => {
+    const mk = (id: string, due: string | null, done = false, created = "2026-01-01"): Item => ({ id, text: id, done, due_date: due, created_at: created });
+    const list = [
+      mk("overdue", "2026-01-01"),
+      mk("later", "2026-03-01"),
+      mk("done", "2026-02-01", true),
+      mk("undatedOld", null, false, "2026-01-02"),
+      mk("soon", "2026-02-10"),
+      mk("undatedNew", null, false, "2026-01-05"),
+    ];
+    expect(sortItems(list, "due", "2026-02-05").map((i) => i.id)).toEqual(["soon", "later", "undatedNew", "undatedOld", "overdue", "done"]);
+    expect(sortItems(list, "newest", "2026-02-05")[0].id).toBe("undatedNew");
+  });
+  it("filters overdue items", () => {
+    const list = [
+      { done: false, due_date: "2026-01-01" },
+      { done: true, due_date: "2026-01-01" },
+      { done: false, due_date: "2026-03-01" },
+    ];
+    expect(filterItems(list, "overdue", "2026-02-01")).toHaveLength(1);
   });
 });

@@ -1,11 +1,13 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
 import { addItem, clearCompleted, deleteItem, reorderItems, toggleItem, updateItem } from "../actions";
-import { type Filter, type Item, filterItems, formatDue, isOverdue, moveItem, sortDoneLast, todayStr } from "@/lib/items";
+import { type Filter, type Item, type Sort, filterItems, formatDue, isOverdue, moveItem, sortItems, todayStr } from "@/lib/items";
 
 export function Items({ listId, items }: { listId: string; items: Item[] }) {
   const [view, setView] = useOptimistic(items, (_: Item[], next: Item[]) => next);
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("due");
+  const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -17,9 +19,11 @@ export function Items({ listId, items }: { listId: string; items: Item[] }) {
   const [pending, start] = useTransition();
 
   const today = todayStr();
-  const shown = filterItems(sortDoneLast(view), filter);
+  const shown = filterItems(sortItems(view, sort, today), filter, today);
   const doneCount = view.filter((i) => i.done).length;
   const openCount = view.length - doneCount;
+  const overdueCount = view.filter((i) => isOverdue(i, today)).length;
+  const manual = sort === "manual";
 
   function run(fn: () => Promise<{ error?: string }>, after?: () => void) {
     start(async () => {
@@ -37,47 +41,76 @@ export function Items({ listId, items }: { listId: string; items: Item[] }) {
     });
   }
 
-  const tabs: [Filter, string, number][] = [["all", "All", view.length], ["open", "Open", openCount], ["done", "Done", doneCount]];
+  const tabs: [Filter, string, number][] = [
+    ["all", "All", view.length], ["open", "Open", openCount], ["done", "Done", doneCount], ["overdue", "Overdue", overdueCount],
+  ];
 
   return (
     <>
-      <p className="mb-4 text-sm" style={{ color: "var(--muted)" }} aria-live="polite">
-        {openCount} {openCount === 1 ? "item" : "items"} open · {doneCount} done
-      </p>
-      <form
-        className="mb-4 flex flex-wrap gap-2"
-        onSubmit={(e) => { e.preventDefault(); run(() => addItem(listId, text, due), () => { setText(""); setDue(""); }); }}
-      >
-        <input className="input flex-1 basis-48" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add an item…" aria-label="New item" />
-        <input className="input w-auto" type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date (optional)" />
-        <button className="btn" disabled={pending}>Add</button>
-      </form>
-
-      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter items">
-        {tabs.map(([key, label, n]) => (
-          <button key={key} type="button" aria-pressed={filter === key} className={`btn btn-ghost ${filter === key ? "btn-active" : ""}`} onClick={() => setFilter(key)}>
-            {label} ({n})
-          </button>
-        ))}
-        {doneCount > 0 && (
-          <span className="ml-auto flex items-center gap-2">
-            {confirmClear ? (
-              <>
-                <span className="text-sm">Remove {doneCount} done?</span>
-                <button className="btn btn-danger" disabled={pending} onClick={() => run(() => clearCompleted(listId), () => setConfirmClear(false))}>Yes</button>
-                <button className="btn btn-ghost" onClick={() => setConfirmClear(false)}>No</button>
-              </>
-            ) : (
-              <button className="btn btn-ghost" onClick={() => setConfirmClear(true)}>Clear completed</button>
-            )}
-          </span>
-        )}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2" aria-live="polite">
+          <span className="badge">{openCount} open</span>
+          <span className="badge">{doneCount} done</span>
+          {overdueCount > 0 && <span className="badge overdue">{overdueCount} overdue</span>}
+        </div>
+        {!adding && <button className="btn btn-sm" onClick={() => setAdding(true)}>+ Add item</button>}
       </div>
+
+      {adding && (
+        <form
+          className="card mb-4 grid gap-3 p-4"
+          onSubmit={(e) => { e.preventDefault(); run(() => addItem(listId, text, due), () => { setText(""); setDue(""); setAdding(false); }); }}
+        >
+          <label className="grid gap-1 text-sm font-medium">
+            Item
+            <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="What needs doing?" autoFocus />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Due date (optional)
+            <input className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+          </label>
+          <div className="flex gap-2">
+            <button className="btn btn-sm" disabled={pending}>Add item</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setAdding(false); setError(""); }}>Cancel</button>
+          </div>
+        </form>
+      )}
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter items">
+          {tabs.map(([key, label, n]) => (
+            <button key={key} type="button" className="pill" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {label} {n}
+            </button>
+          ))}
+        </div>
+        <label className="ml-auto flex items-center gap-2 text-sm">
+          Sort
+          <select className="select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <option value="due">Due date</option>
+            <option value="newest">Newest first</option>
+            <option value="manual">My order</option>
+          </select>
+        </label>
+      </div>
+      {doneCount > 0 && (
+        <div className="mb-3 flex items-center justify-end gap-2">
+          {confirmClear ? (
+            <>
+              <span className="text-sm">Remove {doneCount} done {doneCount === 1 ? "item" : "items"}?</span>
+              <button className="btn btn-danger btn-sm" disabled={pending} onClick={() => run(() => clearCompleted(listId), () => setConfirmClear(false))}>Yes</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setConfirmClear(false)}>No</button>
+            </>
+          ) : (
+            <button className="btn btn-ghost btn-sm" onClick={() => setConfirmClear(true)}>Clear completed</button>
+          )}
+        </div>
+      )}
 
       {error && <p role="alert" className="mb-3 text-sm" style={{ color: "var(--danger)" }}>{error}</p>}
       {shown.length === 0 && (
         <p className="card p-6 text-center" style={{ color: "var(--muted)" }}>
-          {view.length === 0 ? "This list is empty. Add your first item above." : "No items match this filter."}
+          {view.length === 0 ? "This list is empty. Tap + Add item to start." : "No items match this filter."}
         </p>
       )}
       <ul className="flex flex-col gap-2">
@@ -87,7 +120,7 @@ export function Items({ listId, items }: { listId: string; items: Item[] }) {
             <li
               key={it.id}
               className={`card flex flex-wrap items-center gap-x-3 gap-y-2 p-3 ${overdue ? "overdue" : ""}`}
-              draggable={editing !== it.id && filter === "all"}
+              draggable={manual && filter === "all" && editing !== it.id}
               onDragStart={() => setDragId(it.id)}
               onDragOver={(e) => { if (dragId) e.preventDefault(); }}
               onDrop={() => {
@@ -114,8 +147,8 @@ export function Items({ listId, items }: { listId: string; items: Item[] }) {
                 >
                   <input className="input flex-1 basis-40" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Item text" autoFocus />
                   <input className="input w-auto" type="date" value={draftDue} onChange={(e) => setDraftDue(e.target.value)} aria-label="Due date" />
-                  <button className="btn">Save</button>
-                  <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Cancel</button>
+                  <button className="btn btn-sm">Save</button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>Cancel</button>
                 </form>
               ) : (
                 <>
@@ -128,10 +161,14 @@ export function Items({ listId, items }: { listId: string; items: Item[] }) {
                     )}
                   </div>
                   <div className="ml-auto flex gap-1">
-                    <button className="btn btn-ghost" aria-label={`Move "${it.text}" up`} disabled={idx === 0 || pending} onClick={() => reorder(it.id, shown[idx - 1].id, "up")}>↑</button>
-                    <button className="btn btn-ghost" aria-label={`Move "${it.text}" down`} disabled={idx === shown.length - 1 || pending} onClick={() => reorder(it.id, shown[idx + 1].id, "down")}>↓</button>
-                    <button className="btn btn-ghost" aria-label={`Edit "${it.text}"`} onClick={() => { setDraft(it.text); setDraftDue(it.due_date ?? ""); setEditing(it.id); }}>Edit</button>
-                    <button className="btn btn-ghost" aria-label={`Delete "${it.text}"`} onClick={() => run(() => deleteItem(it.id))}>Delete</button>
+                    {manual && (
+                      <>
+                        <button className="btn btn-ghost btn-sm" aria-label={`Move "${it.text}" up`} disabled={idx === 0 || pending} onClick={() => reorder(it.id, shown[idx - 1].id, "up")}>↑</button>
+                        <button className="btn btn-ghost btn-sm" aria-label={`Move "${it.text}" down`} disabled={idx === shown.length - 1 || pending} onClick={() => reorder(it.id, shown[idx + 1].id, "down")}>↓</button>
+                      </>
+                    )}
+                    <button className="btn btn-ghost btn-sm" aria-label={`Edit "${it.text}"`} onClick={() => { setDraft(it.text); setDraftDue(it.due_date ?? ""); setEditing(it.id); }}>Edit</button>
+                    <button className="btn btn-ghost btn-sm" aria-label={`Delete "${it.text}"`} onClick={() => run(() => deleteItem(it.id))}>Delete</button>
                   </div>
                 </>
               )}

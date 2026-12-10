@@ -7,14 +7,12 @@ export default async function ListsPage() {
   const { data: lists, error } = await supabase
     .from("lists")
     .select("id,name,items(done)")
-    .order("created_at");
+    .order("created_at", { ascending: false });
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold">Your lists</h1>
-      <p className="mb-4 text-sm" style={{ color: "var(--muted)" }}>
-        Create a list, then tap <b>Open</b> on it to add items, set due dates, filter and reorder.
-      </p>
-      <CreateList />
+      <p className="mb-4 text-sm" style={{ color: "var(--muted)" }}>Tap a list to open it and manage its items.</p>
+      <CreateList defaultOpen={lists?.length === 0} />
       {error && <p role="alert" style={{ color: "var(--danger)" }}>Couldn&apos;t load lists: {error.message}</p>}
       {lists?.length === 0 && (
         <p className="card p-6 text-center" style={{ color: "var(--muted)" }}>

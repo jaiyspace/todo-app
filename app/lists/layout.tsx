@@ -15,7 +15,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
               {user?.email}
             </span>
             <form action={logout}>
-              <button className="btn btn-ghost">Log out</button>
+              <button className="btn btn-ghost btn-sm">Log out</button>
             </form>
           </div>
         </div>

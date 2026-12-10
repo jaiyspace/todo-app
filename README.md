@@ -11,8 +11,8 @@ Users sign up, log in, and manage their own to-do lists and items. All data is s
 - Lists: create, rename, delete (with confirmation), each shows its open-item count
 - Items: add, edit, mark done / not done, delete; done items are struck through and sorted last
 - Items can have an optional due date; overdue open items are highlighted
-- Filter a list by All / Open / Done, and "Clear completed"
-- Reorder items with the up/down buttons (keyboard and touch) or by drag and drop on desktop
+- Filter a list by All / Open / Done / Overdue, sort by due date, newest or your own order, and "Clear completed"
+- Reorder items in "My order" mode with the up/down buttons (keyboard and touch) or by drag and drop on desktop
 - Password reset by email (Forgot your password? on the login page)
 - Dark mode (follows the device, with a manual toggle), keyboard navigation, screen-reader labels, skip link
 - Automated checks (lint, unit tests, build) run on every push via GitHub Actions
