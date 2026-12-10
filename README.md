@@ -3,7 +3,7 @@
 Users sign up, log in, and manage their own to-do lists and items. All data is stored on the server (Supabase Postgres) and protected with Row Level Security, so one user can never read or change another user's data.
 
 **Live URL:** https://todo-app-nu-henna-23.vercel.app
-**Test account:** _add email / password here_ (has one list with a mix of done and open items)
+**Test account:** email `jaiycreate@gmail.com` · password `Skillbridgeteam` (has a list with a mix of done and open items)
 
 ## What was built
 - Sign up, log in, log out with clear errors (wrong credentials, duplicate account, empty fields)
