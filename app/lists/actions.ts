@@ -37,18 +37,26 @@ export async function deleteList(id: string): Promise<Result> {
   return finish((await s.from("lists").delete().eq("id", id)).error);
 }
 
-export async function addItem(listId: string, text: string): Promise<Result> {
+export async function addItem(listId: string, text: string, due: string): Promise<Result> {
   const t = text.trim();
   if (!t) return { error: "Please enter some text for the item." };
   const s = await db();
-  return finish((await s.from("items").insert({ list_id: listId, text: t })).error);
+  let { error } = await s.from("items").insert({ list_id: listId, text: t, ...(due ? { due_date: due } : {}) });
+  if (error && /due_date/.test(error.message)) {
+    error = (await s.from("items").insert({ list_id: listId, text: t })).error;
+  }
+  return finish(error);
 }
 
-export async function updateItem(id: string, text: string): Promise<Result> {
+export async function updateItem(id: string, text: string, due: string): Promise<Result> {
   const t = text.trim();
   if (!t) return { error: "Item text can't be empty." };
   const s = await db();
-  return finish((await s.from("items").update({ text: t }).eq("id", id)).error);
+  let { error } = await s.from("items").update({ text: t, due_date: due || null }).eq("id", id);
+  if (error && /due_date/.test(error.message)) {
+    error = (await s.from("items").update({ text: t }).eq("id", id)).error;
+  }
+  return finish(error);
 }
 
 export async function toggleItem(id: string, done: boolean): Promise<Result> {
@@ -59,4 +67,15 @@ export async function toggleItem(id: string, done: boolean): Promise<Result> {
 export async function deleteItem(id: string): Promise<Result> {
   const s = await db();
   return finish((await s.from("items").delete().eq("id", id)).error);
+}
+
+export async function clearCompleted(listId: string): Promise<Result> {
+  const s = await db();
+  return finish((await s.from("items").delete().eq("list_id", listId).eq("done", true)).error);
+}
+
+export async function reorderItems(ids: string[]): Promise<Result> {
+  const s = await db();
+  const results = await Promise.all(ids.map((id, i) => s.from("items").update({ position: i + 1 }).eq("id", id)));
+  return finish(results.find((r) => r.error)?.error ?? null);
 }

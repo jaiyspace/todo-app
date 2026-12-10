@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
+import { PasswordInput } from "./PasswordInput";
 import type { AuthState } from "./auth-actions";
 
 export function AuthForm({
@@ -11,10 +12,9 @@ export function AuthForm({
   action: (s: AuthState, fd: FormData) => Promise<AuthState>;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const [show, setShow] = useState(false);
   const isLogin = mode === "login";
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-4">
+    <main id="main" className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-4">
       <h1 className="mb-1 text-2xl font-bold">{isLogin ? "Welcome back" : "Create your account"}</h1>
       <p className="mb-6 text-sm" style={{ color: "var(--muted)" }}>
         {isLogin ? "Log in to see your to-do lists." : "Sign up to start making lists."}
@@ -26,29 +26,11 @@ export function AuthForm({
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
           Password
-          <div className="relative">
-            <input
-              className="input pr-12"
-              name="password"
-              type={show ? "text" : "password"}
-              autoComplete={isLogin ? "current-password" : "new-password"}
-            />
-            <button
-              type="button"
-              onClick={() => setShow(!show)}
-              aria-label={show ? "Hide password" : "Show password"}
-              aria-pressed={show}
-              className="absolute inset-y-0 right-0 flex w-12 items-center justify-center"
-              style={{ color: "var(--muted)" }}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                <circle cx="12" cy="12" r="3" />
-                {show && <path d="M3 3l18 18" />}
-              </svg>
-            </button>
-          </div>
+          <PasswordInput name="password" autoComplete={isLogin ? "current-password" : "new-password"} />
         </label>
+        {isLogin && (
+          <Link className="text-sm underline" href="/forgot-password">Forgot your password?</Link>
+        )}
         {state?.error && (
           <p role="alert" className="text-sm" style={{ color: "var(--danger)" }}>
             {state.error}

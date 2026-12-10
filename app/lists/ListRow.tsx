@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { deleteList, renameList } from "./actions";
 
-export function ListRow({ id, name, open }: { id: string; name: string; open: number }) {
+export function ListRow({ id, name, open, total }: { id: string; name: string; open: number; total: number }) {
   const [mode, setMode] = useState<"view" | "rename" | "confirm">("view");
   const [draft, setDraft] = useState(name);
   const [error, setError] = useState("");
@@ -33,7 +33,7 @@ export function ListRow({ id, name, open }: { id: string; name: string; open: nu
           <Link href={`/lists/${id}`} className="min-w-0 flex-1">
             <span className="block truncate text-lg font-semibold">{name}</span>
             <span className="text-sm" style={{ color: "var(--muted)" }}>
-              {open} {open === 1 ? "item" : "items"} open
+              {open} {open === 1 ? "item" : "items"} open · {total} total
             </span>
           </Link>
           {mode === "confirm" ? (
@@ -44,8 +44,8 @@ export function ListRow({ id, name, open }: { id: string; name: string; open: nu
             </div>
           ) : (
             <div className="flex gap-2">
-              <button className="btn btn-ghost" onClick={() => { setDraft(name); setMode("rename"); }}>Rename</button>
-              <button className="btn btn-ghost" onClick={() => setMode("confirm")}>Delete</button>
+              <button className="btn btn-ghost" aria-label={`Rename list ${name}`} onClick={() => { setDraft(name); setMode("rename"); }}>Rename</button>
+              <button className="btn btn-ghost" aria-label={`Delete list ${name}`} onClick={() => setMode("confirm")}>Delete</button>
             </div>
           )}
         </div>

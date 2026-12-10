@@ -1,26 +1,32 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase";
+import type { Item } from "@/lib/items";
 import { Items } from "./Items";
+import { ListTitle } from "./ListTitle";
 
 export default async function ListPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: list } = await supabase.from("lists").select("id,name").eq("id", id).maybeSingle();
   if (!list) notFound();
-  const { data: items } = await supabase
+  const first = await supabase
     .from("items")
-    .select("id,text,done")
+    .select("id,text,done,due_date")
     .eq("list_id", id)
-    .order("done")
+    .order("position")
     .order("created_at");
-  const open = (items ?? []).filter((i) => !i.done).length;
+  let items = first.data;
+  if (first.error) {
+    // database not migrated yet: fall back to the basic columns
+    const r = await supabase.from("items").select("id,text,done").eq("list_id", id).order("created_at");
+    items = (r.data ?? []).map((i) => ({ ...i, due_date: null }));
+  }
   return (
     <>
       <Link href="/lists" className="text-sm underline">← All lists</Link>
-      <h1 className="mt-2 text-2xl font-bold">{list.name}</h1>
-      <p className="mb-4 text-sm" style={{ color: "var(--muted)" }}>{open} open</p>
-      <Items listId={list.id} items={items ?? []} />
+      <ListTitle id={list.id} name={list.name} />
+      <Items listId={list.id} items={(items ?? []) as Item[]} />
     </>
   );
 }

@@ -18,8 +18,10 @@ export function CreateList() {
         });
       }}
     >
+      <label htmlFor="new-list" className="mb-1 block text-sm font-medium">Name your new list</label>
       <div className="flex gap-2">
         <input
+          id="new-list"
           className="input"
           value={name}
           onChange={(e) => setName(e.target.value)}

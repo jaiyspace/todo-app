@@ -1,8 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase";
 
-export type AuthState = { error?: string } | undefined;
+export type AuthState = { error?: string; message?: string } | undefined;
 
 export async function login(_: AuthState, fd: FormData): Promise<AuthState> {
   const email = String(fd.get("email") ?? "").trim();
@@ -39,4 +40,29 @@ export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+export async function requestReset(_: AuthState, fd: FormData): Promise<AuthState> {
+  const email = String(fd.get("email") ?? "").trim();
+  if (!email) return { error: "Please enter your email." };
+  const h = await headers();
+  const origin = h.get("origin") ?? `https://${h.get("host")}`;
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=/reset-password`,
+  });
+  if (error) return { error: error.message };
+  return { message: "If an account exists for that email, we've sent a link to reset the password." };
+}
+
+export async function updatePassword(_: AuthState, fd: FormData): Promise<AuthState> {
+  const password = String(fd.get("password") ?? "");
+  const confirm = String(fd.get("confirm") ?? "");
+  if (!password) return { error: "Please enter a new password." };
+  if (password.length < 6) return { error: "Password must be at least 6 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
+  redirect("/lists");
 }

@@ -20,7 +20,7 @@ export default async function ListsPage() {
       )}
       <ul className="flex flex-col gap-3">
         {lists?.map((l) => (
-          <ListRow key={l.id} id={l.id} name={l.name} open={l.items.filter((i) => !i.done).length} />
+          <ListRow key={l.id} id={l.id} name={l.name} open={l.items.filter((i) => !i.done).length} total={l.items.length} />
         ))}
       </ul>
     </>
