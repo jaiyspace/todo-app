@@ -19,3 +19,5 @@ create policy "own lists" on lists for all
 create policy "own items" on items for all
   using (user_id = auth.uid())
   with check (user_id = auth.uid() and list_id in (select id from lists));
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.lists, public.items to authenticated;
