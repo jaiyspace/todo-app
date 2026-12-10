@@ -1,8 +1,10 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createList } from "./actions";
 
 export function CreateList() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -14,7 +16,7 @@ export function CreateList() {
         start(async () => {
           const r = await createList(name);
           if (r.error) setError(r.error);
-          else { setError(""); setName(""); }
+          else { setError(""); setName(""); if (r.id) router.push(`/lists/${r.id}`); }
         });
       }}
     >

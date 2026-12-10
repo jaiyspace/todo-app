@@ -43,7 +43,8 @@ export function ListRow({ id, name, open, total }: { id: string; name: string; o
               <button className="btn btn-ghost" onClick={() => setMode("view")}>Cancel</button>
             </div>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/lists/${id}`} className="btn inline-flex items-center" aria-label={`Open list ${name} to add and manage items`}>Open →</Link>
               <button className="btn btn-ghost" aria-label={`Rename list ${name}`} onClick={() => { setDraft(name); setMode("rename"); }}>Rename</button>
               <button className="btn btn-ghost" aria-label={`Delete list ${name}`} onClick={() => setMode("confirm")}>Delete</button>
             </div>

@@ -11,6 +11,9 @@ export default async function ListsPage() {
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold">Your lists</h1>
+      <p className="mb-4 text-sm" style={{ color: "var(--muted)" }}>
+        Create a list, then tap <b>Open</b> on it to add items, set due dates, filter and reorder.
+      </p>
       <CreateList />
       {error && <p role="alert" style={{ color: "var(--danger)" }}>Couldn&apos;t load lists: {error.message}</p>}
       {lists?.length === 0 && (

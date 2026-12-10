@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase";
 
-type Result = { error?: string };
+type Result = { error?: string; id?: string };
 
 async function db() {
   const supabase = await createClient();
@@ -22,7 +22,9 @@ export async function createList(name: string): Promise<Result> {
   const n = name.trim();
   if (!n) return { error: "Please enter a list name." };
   const s = await db();
-  return finish((await s.from("lists").insert({ name: n })).error);
+  const { data, error } = await s.from("lists").insert({ name: n }).select("id").single();
+  const r = await finish(error);
+  return r.error ? r : { id: data?.id };
 }
 
 export async function renameList(id: string, name: string): Promise<Result> {
