@@ -18,5 +18,4 @@ create policy "own lists" on lists for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own items" on items for all
   using (user_id = auth.uid())
-  with check (user_id = auth.uid()
-    and exists (select 1 from lists where id = list_id and user_id = auth.uid()));
+  with check (user_id = auth.uid() and list_id in (select id from lists));
