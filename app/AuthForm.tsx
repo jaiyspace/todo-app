@@ -20,6 +20,12 @@ export function AuthForm({
         {isLogin ? "Log in to see your to-do lists." : "Sign up to start making lists."}
       </p>
       <form action={formAction} className="card flex flex-col gap-4 p-5" noValidate>
+        {!isLogin && (
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Your name
+            <input className="input" name="name" type="text" autoComplete="name" maxLength={50} />
+          </label>
+        )}
         <label className="flex flex-col gap-1 text-sm font-medium">
           Email
           <input className="input" name="email" type="email" autoComplete="email" />

@@ -6,7 +6,7 @@ Users sign up, log in, and manage their own to-do lists and items. All data is s
 **Test account:** email `jaiycreate@gmail.com` · password `Skillbridgeteam` (has a list with a mix of done and open items)
 
 ## What was built
-- Sign up, log in, log out with clear errors (wrong credentials, duplicate account, empty fields)
+- Sign up with a name, email and password; a profile page lets users change their name. Log in and out with clear errors (wrong credentials, duplicate account, empty fields)
 - Session persists across refreshes; signed-out visitors are redirected to `/login`
 - Lists: create, rename, delete (with confirmation), each shows its open-item count
 - Items: add, edit, mark done / not done, delete; done items are struck through and sorted last

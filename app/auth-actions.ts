@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase";
 
 export type AuthState = { error?: string; message?: string } | undefined;
@@ -16,12 +17,19 @@ export async function login(_: AuthState, fd: FormData): Promise<AuthState> {
 }
 
 export async function signup(_: AuthState, fd: FormData): Promise<AuthState> {
+  const name = String(fd.get("name") ?? "").trim();
   const email = String(fd.get("email") ?? "").trim();
   const password = String(fd.get("password") ?? "");
+  if (!name) return { error: "Please enter your name." };
+  if (name.length > 50) return { error: "Name must be 50 characters or fewer." };
   if (!email || !password) return { error: "Please enter an email and a password." };
   if (password.length < 6) return { error: "Password must be at least 6 characters." };
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: name } },
+  });
   if (error) {
     return {
       error: /already/i.test(error.message)
@@ -65,4 +73,15 @@ export async function updatePassword(_: AuthState, fd: FormData): Promise<AuthSt
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: error.message };
   redirect("/lists");
+}
+
+export async function updateProfile(_: AuthState, fd: FormData): Promise<AuthState> {
+  const name = String(fd.get("name") ?? "").trim();
+  if (!name) return { error: "Please enter your name." };
+  if (name.length > 50) return { error: "Name must be 50 characters or fewer." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ data: { full_name: name } });
+  if (error) return { error: error.message };
+  revalidatePath("/lists", "layout");
+  return { message: "Name saved." };
 }
